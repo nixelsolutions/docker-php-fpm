@@ -96,7 +96,6 @@ RUN LC_ALL=C.UTF-8 apt-get update && apt-get -y install \
     php${PHP_VERSION}-mongodb \
     php${PHP_VERSION}-msgpack \
     php${PHP_VERSION}-mysql \
-    php${PHP_VERSION}-opcache \
     php${PHP_VERSION}-pgsql \
     php${PHP_VERSION}-readline \
     php${PHP_VERSION}-redis \
@@ -111,6 +110,13 @@ RUN LC_ALL=C.UTF-8 apt-get update && apt-get -y install \
     php${PHP_VERSION}-zip && \
     mkdir -p /run/php && \
     rm -rf /var/lib/apt/lists/*
+
+# Install opcache
+RUN if dpkg --compare-versions ${PHP_VERSION} lt 8.6; then \
+      apt-get update && \
+      apt-get -y install php${PHP_VERSION}-opcache && \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
 
 # Install json
 RUN if dpkg --compare-versions ${PHP_VERSION} lt 8.0; then \
