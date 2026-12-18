@@ -72,7 +72,8 @@ RUN LC_ALL=C.UTF-8 curl https://nginx.org/keys/nginx_signing.key | \
     rm -rf /var/lib/apt/lists/*
 
 # Install PHP packages
-RUN LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php && apt-get update && apt-get -y install \
+RUN LC_ALL=C.UTF-8 curl -sSL https://packages.sury.org/php/README.txt | bash
+RUN LC_ALL=C.UTF-8 apt-get update && apt-get -y install \
     php${PHP_VERSION} \
     php${PHP_VERSION}-apcu --no-install-recommends \
     php${PHP_VERSION}-amqp \
@@ -95,7 +96,6 @@ RUN LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php && apt-get update && apt
     php${PHP_VERSION}-mongodb \
     php${PHP_VERSION}-msgpack \
     php${PHP_VERSION}-mysql \
-    php${PHP_VERSION}-opcache \
     php${PHP_VERSION}-pgsql \
     php${PHP_VERSION}-readline \
     php${PHP_VERSION}-redis \
@@ -110,6 +110,13 @@ RUN LC_ALL=C.UTF-8 add-apt-repository -y ppa:ondrej/php && apt-get update && apt
     php${PHP_VERSION}-zip && \
     mkdir -p /run/php && \
     rm -rf /var/lib/apt/lists/*
+
+# Install opcache
+RUN if dpkg --compare-versions ${PHP_VERSION} lt 8.6; then \
+      apt-get update && \
+      apt-get -y install php${PHP_VERSION}-opcache && \
+      rm -rf /var/lib/apt/lists/*; \
+    fi
 
 # Install json
 RUN if dpkg --compare-versions ${PHP_VERSION} lt 8.0; then \
@@ -141,7 +148,7 @@ RUN curl -sSLo composer-setup.php https://getcomposer.org/installer && \
 # Install NewRelic
 RUN if uname -m | grep "^x86"; then \
   echo 'deb [signed-by=/usr/share/keyrings/download.newrelic.com-newrelic.gpg] http://apt.newrelic.com/debian/ newrelic non-free' | tee /etc/apt/sources.list.d/newrelic.list && \
-  wget -O- https://download.newrelic.com/NEWRELIC_APT_2DAD550E.public | gpg --import --batch --no-default-keyring --keyring /usr/share/keyrings/download.newrelic.com-newrelic.gpg && \
+  wget -O- https://download.newrelic.com/NEWRELIC_APT_2DAD550E.public | gpg --dearmor | tee /usr/share/keyrings/download.newrelic.com-newrelic.gpg && \
   apt-get update && apt-get -y install newrelic-php5 && \
   rm -rf /var/lib/apt/lists/* && \
   phpdismod newrelic; \
@@ -194,16 +201,18 @@ ENV NEWRELIC_LICENSE="" \
 # Install ioncube
 ENV IONCUBE_LOADER_URL="http://downloads3.ioncube.com/loader_downloads/ioncube_loaders_lin_x86-64.tar.gz"
 #RUN /usr/local/bin/install-ioncube.sh
-RUN mkdir -p  /tmp/ioncube && \
-    curl -sSL -o /tmp/ioncube/ioncube.tar.gz ${IONCUBE_LOADER_URL} && \
-    cd /tmp/ioncube && \
-    tar zxvf ioncube.tar.gz && \
-    php_extension_dir=`php -i | grep "^extension_dir" | awk '{print $NF}'` && \
-    php_ini_dir=`php -i | grep 'additional .ini files' | awk '{print $NF}'` && \
-    cp /tmp/ioncube/ioncube/ioncube_loader_lin_${PHP_VERSION}.so ${php_extension_dir} && \
-    echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/fpm/conf.d/00-ioncube.ini && \
-    echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/cli/conf.d/00-ioncube.ini && \
-    rm -rf /tmp/ioncube
+RUN if dpkg --compare-versions "${PHP_VERSION}" lt 8.6; then \
+      mkdir -p  /tmp/ioncube && \
+      curl -sSL -o /tmp/ioncube/ioncube.tar.gz ${IONCUBE_LOADER_URL} && \
+      cd /tmp/ioncube && \
+      tar zxvf ioncube.tar.gz && \
+      php_extension_dir=`php -i | grep "^extension_dir" | awk '{print $NF}'` && \
+      php_ini_dir=`php -i | grep 'additional .ini files' | awk '{print $NF}'` && \
+      cp /tmp/ioncube/ioncube/ioncube_loader_lin_${PHP_VERSION}.so ${php_extension_dir} && \
+      echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/fpm/conf.d/00-ioncube.ini && \
+      echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/cli/conf.d/00-ioncube.ini && \
+      rm -rf /tmp/ioncube /tmp/ioncube.tar.gz; \
+    fi
 
 RUN mkdir -p \
     /etc/nginx/ssl \
