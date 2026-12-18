@@ -72,7 +72,7 @@ RUN LC_ALL=C.UTF-8 curl https://nginx.org/keys/nginx_signing.key | \
     rm -rf /var/lib/apt/lists/*
 
 # Install PHP packages
-RUN LC_ALL=C.UTF-8 add-apt-repository -y debsuryorg-repository-php && apt-get update && apt-get -y install \
+RUN LC_ALL=C.UTF-8 apt -y install debsuryorg-repository-php && apt-get update && apt-get -y install \
     php${PHP_VERSION} \
     php${PHP_VERSION}-apcu --no-install-recommends \
     php${PHP_VERSION}-amqp \
