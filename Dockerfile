@@ -201,16 +201,18 @@ ENV NEWRELIC_LICENSE="" \
 # Install ioncube
 ENV IONCUBE_LOADER_URL="http://downloads3.ioncube.com/loader_downloads/ioncube_loaders_lin_x86-64.tar.gz"
 #RUN /usr/local/bin/install-ioncube.sh
-RUN mkdir -p  /tmp/ioncube && \
-    curl -sSL -o /tmp/ioncube/ioncube.tar.gz ${IONCUBE_LOADER_URL} && \
-    cd /tmp/ioncube && \
-    tar zxvf ioncube.tar.gz && \
-    php_extension_dir=`php -i | grep "^extension_dir" | awk '{print $NF}'` && \
-    php_ini_dir=`php -i | grep 'additional .ini files' | awk '{print $NF}'` && \
-    cp /tmp/ioncube/ioncube/ioncube_loader_lin_${PHP_VERSION}.so ${php_extension_dir} && \
-    echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/fpm/conf.d/00-ioncube.ini && \
-    echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/cli/conf.d/00-ioncube.ini && \
-    rm -rf /tmp/ioncube
+RUN if dpkg --compare-versions "${PHP_VERSION}" lt 8.6; then \
+      mkdir -p  /tmp/ioncube && \
+      curl -sSL -o /tmp/ioncube/ioncube.tar.gz ${IONCUBE_LOADER_URL} && \
+      cd /tmp/ioncube && \
+      tar zxvf ioncube.tar.gz && \
+      php_extension_dir=`php -i | grep "^extension_dir" | awk '{print $NF}'` && \
+      php_ini_dir=`php -i | grep 'additional .ini files' | awk '{print $NF}'` && \
+      cp /tmp/ioncube/ioncube/ioncube_loader_lin_${PHP_VERSION}.so ${php_extension_dir} && \
+      echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/fpm/conf.d/00-ioncube.ini && \
+      echo "zend_extension = ${php_extension_dir}/ioncube_loader_lin_${PHP_VERSION}.so" >> /etc/php/${PHP_VERSION}/cli/conf.d/00-ioncube.ini && \
+      rm -rf /tmp/ioncube /tmp/ioncube.tar.gz; \
+    fi
 
 RUN mkdir -p \
     /etc/nginx/ssl \
