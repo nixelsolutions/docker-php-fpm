@@ -18,6 +18,7 @@ RUN apt-get update && apt-get -y install \
     vim \
     supervisor \
     rsyslog \
+    cron \
     wget \
     curl \
     imagemagick \
